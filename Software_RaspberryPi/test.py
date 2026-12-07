@@ -1,40 +1,112 @@
-from flask import Flask, render_template, Response, request
-import json
+from threading import Lock, Thread
+from time import monotonic, sleep
+
 import cv2
-import logging
+from flask import Flask, Response, jsonify, render_template, request
 
 app = Flask(__name__)
 camera = cv2.VideoCapture(0)
+camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+camera.set(cv2.CAP_PROP_FPS, 15)
+camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
-if __name__ == '__main__':
-    app.run()
+CONTROL_TIMEOUT_SECONDS = 0.75
+NEUTRAL_COMMAND = {"ACC": 5, "STR": 5, "FLA": 0, "ROT_EN": 0}
+control_state = NEUTRAL_COMMAND.copy()
+control_lock = Lock()
+last_command_at = monotonic()
+
+
+def get_control_state():
+    """Return the latest command, or neutral values after the heartbeat expires."""
+    global last_command_at
+    with control_lock:
+        if monotonic() - last_command_at > CONTROL_TIMEOUT_SECONDS:
+            control_state.update(NEUTRAL_COMMAND)
+        return control_state.copy()
+
+
+def watchdog_loop():
+    global last_command_at
+    while True:
+        with control_lock:
+            if monotonic() - last_command_at > CONTROL_TIMEOUT_SECONDS:
+                control_state.update(NEUTRAL_COMMAND)
+        sleep(0.05)
+
 
 @app.route('/')
 def index():
-    acc_val = request.args.get('ACC', type=int)
-    str_val = request.args.get('GET', type=int)
-    fla_val = request.args.get('FLA', type=int)
-    roten_val = request.args.get('ROT', type=int)
-    logging.warning(acc_val)
     return render_template('phone_control.html')
+
+
+@app.route('/api/command', methods=['GET', 'POST'])
+def command():
+    global last_command_at
+    values = request.get_json(silent=True) if request.method == 'POST' else request.args
+    if values:
+        try:
+            new_command = {
+                "ACC": int(values["ACC"]),
+                "STR": int(values["STR"]),
+                "FLA": int(values["FLA"]),
+                "ROT_EN": int(values["ROT_EN"]),
+            }
+        except (KeyError, TypeError, ValueError):
+            return jsonify({"error": "Expected ACC, STR, FLA, and ROT_EN values"}), 400
+
+        if not (1 <= new_command["ACC"] <= 9 and 1 <= new_command["STR"] <= 9
+                and new_command["FLA"] in (0, 1) and new_command["ROT_EN"] in (0, 1)):
+            return jsonify({"error": "Command values are out of range"}), 400
+
+        with control_lock:
+            control_state.update(new_command)
+            last_command_at = monotonic()
+
+    return jsonify(get_control_state())
+
 
 @app.route('/streaming')
 def streaming_cam():
-    return Response(gen_frame(), mimetype='multipart/x-mixed-replace; boundary=frame')
+    return Response(
+        gen_frame(),
+        mimetype='multipart/x-mixed-replace; boundary=frame',
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"},
+    )
+
 
 def gen_frame():
+    frame_interval = 1 / 15
     while True:
+        frame_started = monotonic()
         success, frame = camera.read()
         if not success:
-            break
-        else:
-            ret, buffer = cv2.imencode('.jpg',frame)
-            frame = buffer.tobytes()
+            sleep(0.1)
+            continue
+
+        height, width = frame.shape[:2]
+        if width > 640:
+            frame = cv2.resize(frame, (640, int(height * 640 / width)))
+
+        success, buffer = cv2.imencode(
+            '.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 60]
+        )
+        if success:
             yield (b'--frame\r\n'
-                   b'Content-Type: image/jpeg\r\n\r\n' + frame + b'\r\n')  # concat frame one by one and show result
+                   b'Content-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
+
+        remaining = frame_interval - (monotonic() - frame_started)
+        if remaining > 0:
+            sleep(remaining)
 
 
-    
+if __name__ == '__main__':
+    Thread(target=watchdog_loop, daemon=True).start()
+    app.run(host='0.0.0.0', threaded=True, use_reloader=False)
+
+
+
 
 
 
