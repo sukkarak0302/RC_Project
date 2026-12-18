@@ -1,0 +1,56 @@
+import RPi.GPIO as GPIO
+import logging
+
+PIN_MOTOR_PWM1 = 18
+PIN_MOTOR_PWM2 = 13
+PIN_MOTOR_DIR1 = 23
+PIN_MOTOR_DIR2 = 24
+PIN_SERVO_STR = 12
+#PIN_SERVO_DIR = 13
+
+FREQUENCY_MOTOR_PWM = 1000
+FREQUENCY_MOTOR_STR = 50
+FREQUENCY_MOTOR_DIR = 50
+
+class Control_Car:
+	def __init__(self) :
+		GPIO.setmode(GPIO.BCM)
+		GPIO.setup(PIN_MOTOR_PWM1, GPIO.OUT)
+		GPIO.setup(PIN_MOTOR_PWM2, GPIO.OUT)
+		GPIO.setup(PIN_MOTOR_DIR1, GPIO.OUT)
+		GPIO.setup(PIN_MOTOR_DIR2, GPIO.OUT)
+		GPIO.setup(PIN_SERVO_STR, GPIO.OUT)
+		#GPIO.setup(PIN_SERVO_DIR, GPIO.OUT)
+		self.motor1_pwm = GPIO.PWM(PIN_MOTOR1_PWM, FREQUENCY_MOTOR_PWM)
+		self.motor2_pwm = GPIO.PWM(PIN_MOTOR2_PWM, FREQUENCY_MOTOR_PWM)
+		self.steering_pwm = GPIO.PWM(PIN_SERVO_STR, FREQUENCY_MOTOR_STR)
+		#self.rotation_pwm = GPIO.PWM(PIN_SERVO_DIR, FREQUENCY_MOTOR_DIR)
+		self.motor_pwm.start(0)
+		self.steering_pwm.start(50)
+		#self.rotation_pwm.start(50)
+		logging.warning("init Done")
+		print("initialization")
+
+	def control(self, motor, steering, rotation) : 
+		if motor == 5 : 
+			#GPIO.output(PIN_MOTOR_DIR1, False)
+			#GPIO.output(PIN_MOTOR_DIR2, False)
+			self.motor1_pwm.ChangeDutyCycle(100)
+			self.motor2_pwm.ChangeDutyCycle(100)
+		elif motor < 5 :
+			#GPIO.output(PIN_MOTOR_DIR1, False)
+			#GPIO.output(PIN_MOTOR_DIR2, True)
+			self.motor1_pwm.ChangeDutyCycle(0)
+			self.motor2_pwm.ChangeDutyCycle(abs((motor-5) *25))
+		else : 
+			#GPIO.output(PIN_MOTOR_DIR1, True)
+			#GPIO.output(PIN_MOTOR_DIR2, False)
+			self.motor1_pwm.ChangeDutyCycle(abs((5-motor                                                                                                                                                          ) * 25))
+		logging.warning(abs((motor-5)*25))
+		self.steering_pwm.ChangeDutyCycle(abs(steering-9))
+		logging.warning(abs(steering-9))
+		if steering > 5 :
+			GPIO.output(PIN_SERVO_DIR, True)
+		else :
+			GPIO.output(PIN_SERVO_DIR, False)
+		#self.rotation_pwm.ChangeDutyCycle(((9-rotation)/10.0 + 1.0)*1024.0/20.0)
