@@ -4,10 +4,14 @@ from time import monotonic, sleep
 import cv2
 from flask import Flask, Response, jsonify, render_template, request
 
+from Pi_control import Control_Car
+
+control = Control_Car()
+
 app = Flask(__name__)
-camera = cv2.VideoCapture(1, cv2.CAP_DSHOW)
-camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+camera = cv2.VideoCapture(0)
+camera.set(cv2.CAP_PROP_FRAME_WIDTH, 480)
+camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 640)
 camera.set(cv2.CAP_PROP_FPS, 15)
 camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
@@ -38,8 +42,22 @@ def watchdog_loop():
 
 @app.route('/')
 def index():
-    return render_template('phone_control.html')
+    return render_template('main.html')
 
+@app.route('/phone', methods=["GET"])
+def play():
+    acc_val = request.args.get('ACC', type=int)
+    str_val = request.args.get('STR', type=int)
+    fla_val = request.args.get('FLA', type=int)
+    roten_val = request.args.get('ROT', type=int)	 
+    #val = request.args.get('ACC')
+    #logging.warning("test")
+    #logging.warning(val)
+    #logging.warning(acc_val)
+    #logging.warning(str_val)
+    #logging.warning(fla_val)
+    #control.control(acc_val, str_val, roten_val)
+    return render_template('phone_control.html')
 
 @app.route('/api/command', methods=['GET', 'POST'])
 def command():
