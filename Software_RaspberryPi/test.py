@@ -3,10 +3,12 @@ from time import monotonic, sleep
 
 import cv2
 from flask import Flask, Response, jsonify, render_template, request
+import logging
 
 from Pi_control import Control_Car
 
 control = Control_Car()
+logging.basicConfig(level=logging.WARNING)
 
 app = Flask(__name__)
 camera = cv2.VideoCapture(0)
@@ -46,17 +48,6 @@ def index():
 
 @app.route('/phone', methods=["GET"])
 def play():
-    acc_val = request.args.get('ACC', type=int)
-    str_val = request.args.get('STR', type=int)
-    fla_val = request.args.get('FLA', type=int)
-    roten_val = request.args.get('ROT', type=int)	 
-    #val = request.args.get('ACC')
-    #logging.warning("test")
-    #logging.warning(val)
-    #logging.warning(acc_val)
-    #logging.warning(str_val)
-    #logging.warning(fla_val)
-    #control.control(acc_val, str_val, roten_val)
     return render_template('phone_control.html')
 
 @app.route('/api/command', methods=['GET', 'POST'])
@@ -78,9 +69,19 @@ def command():
                 and new_command["FLA"] in (0, 1) and new_command["ROT_EN"] in (0, 1)):
             return jsonify({"error": "Command values are out of range"}), 400
 
+        control.control(new_command["ACC"], new_command["STR"], new_command["ROT_EN"])
+
         with control_lock:
             control_state.update(new_command)
             last_command_at = monotonic()
+
+        logging.warning(
+            "Control command: ACC=%d STR=%d FLA=%d ROT_EN=%d",
+            new_command["ACC"],
+            new_command["STR"],
+            new_command["FLA"],
+            new_command["ROT_EN"],
+        )
 
     return jsonify(get_control_state())
 
@@ -103,6 +104,7 @@ def gen_frame():
             sleep(0.1)
             continue
 
+        frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
         height, width = frame.shape[:2]
         if width > 640:
             frame = cv2.resize(frame, (640, int(height * 640 / width)))
