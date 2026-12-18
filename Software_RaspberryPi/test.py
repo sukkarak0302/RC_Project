@@ -5,7 +5,7 @@ import cv2
 from flask import Flask, Response, jsonify, render_template, request
 
 app = Flask(__name__)
-camera = cv2.VideoCapture(0)
+camera = cv2.VideoCapture(1, cv2.CAP_DSHOW)
 camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 camera.set(cv2.CAP_PROP_FPS, 15)
@@ -103,7 +103,10 @@ def gen_frame():
 
 if __name__ == '__main__':
     Thread(target=watchdog_loop, daemon=True).start()
-    app.run(host='0.0.0.0', threaded=True, use_reloader=False)
+    try:
+        app.run(host='0.0.0.0', threaded=True, use_reloader=False)
+    finally:
+        camera.release()
 
 
 

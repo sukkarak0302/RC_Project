@@ -91,6 +91,17 @@
 
     .camera-feed { display: block; width: 100%; height: 100%; object-fit: cover; }
 
+    .driving-layout {
+      display: grid;
+      grid-template-columns: minmax(112px, 0.7fr) minmax(220px, 1.4fr);
+      gap: 18px 26px;
+      align-items: center;
+    }
+
+    .control--throttle { grid-column: 1; grid-row: 2; }
+    .control--steering { grid-column: 2; grid-row: 2; }
+    .windshield { grid-column: 1 / -1; grid-row: 1; }
+
     .hud {
       position: absolute;
       z-index: 2;
@@ -108,11 +119,66 @@
     .hud-value { display: block; margin-top: 3px; color: var(--lime); font-size: 24px; }
     .camera-tag { color: #f0f1e9; font-size: 11px; letter-spacing: 1px; }
 
+    .rpm-gauge[hidden] { display: none; }
+
+    .rpm-gauge {
+      position: absolute;
+      z-index: 3;
+      bottom: 3%;
+      left: 2%;
+      width: 15%;
+      height: 20%;
+      min-width: 58px;
+      min-height: 50px;
+      overflow: hidden;
+      border: 1px solid #d3ef5980;
+      border-radius: 6px;
+      background: linear-gradient(160deg, #1d2722eF, #080b09ed);
+      box-shadow: 0 3px 12px #0009;
+      pointer-events: none;
+    }
+
+    .rpm-gauge svg {
+      position: absolute;
+      inset: 2px 3px 13px;
+      width: calc(100% - 6px);
+      height: calc(100% - 15px);
+      overflow: visible;
+    }
+
+    .rpm-scale-track, .rpm-redline-arc, .rpm-arc { fill: none; stroke-width: 4; stroke-linecap: round; }
+    .rpm-scale-track { stroke: #66716a; }
+    .rpm-redline-arc { stroke: #e27758; stroke-width: 5; }
+    .rpm-arc { stroke: var(--lime); stroke-dasharray: 151; }
+    .rpm-tick { stroke: #c4cdc5; stroke-width: 1.4; }
+    .rpm-tick--major { stroke-width: 2; }
+    .rpm-tick--active { stroke: var(--lime); }
+    .rpm-tick--redline { stroke: #ff7653; }
+    .rpm-label { fill: #d7ded6; font-size: 7px; text-anchor: middle; }
+    .rpm-label--redline { fill: #ff907a; }
+    .rpm-needle { stroke: var(--orange); stroke-width: 3; stroke-linecap: round; }
+    .rpm-hub { fill: var(--lime); }
+
+    .rpm-readout {
+      position: absolute;
+      right: 2px;
+      bottom: 2px;
+      left: 2px;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 2px;
+      color: #f4f6ed;
+      line-height: 1;
+    }
+
+    .rpm-readout output { color: var(--lime); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .rpm-readout span { color: var(--muted); font-size: 7px; }
+
     .dashboard {
-      display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 26px;
-      align-items: center;
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
       margin-top: 14px;
       padding: 20px 22px;
       border-top: 3px solid #424a45;
@@ -169,7 +235,39 @@
 
     .range-ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; }
 
-    .switches { display: flex; flex-direction: column; gap: 8px; }
+    .vertical-control {
+      display: grid;
+      grid-template-columns: minmax(48px, 1fr) 40px;
+      align-items: center;
+      gap: 8px;
+      height: 176px;
+    }
+
+    .control--throttle .range-ends {
+      height: 172px;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .vertical-range {
+      position: relative;
+      width: 40px;
+      height: 172px;
+    }
+
+    .vertical-range input {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 164px;
+      height: 28px;
+      margin: 0;
+      transform: translate(-50%, -50%) rotate(-90deg);
+      touch-action: none;
+    }
+
+    .switches { display: flex; width: 100%; flex-direction: row; justify-content: flex-end; gap: 8px; }
 
     .switches button {
       min-width: 142px;
@@ -187,12 +285,74 @@
     .switches button[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); }
     .switches button:active { transform: translateY(1px); }
 
+    .pedal-controls[hidden], .gear-selector[hidden], #throttleSliderControl[hidden] { display: none; }
+
+    .pedal-controls {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+      height: 176px;
+    }
+
+    .pedal-button {
+      min-width: 0;
+      border: 2px solid transparent;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .pedal-button--gas { background: #b83e35; }
+    .pedal-button--gas[aria-pressed="true"] { border-color: #ff9a88; background: #e04d40; }
+    .pedal-button--brake { background: #24649a; }
+    .pedal-button--brake[aria-pressed="true"] { border-color: #91d4ff; background: #3284c3; }
+    .pedal-button:disabled { cursor: not-allowed; opacity: 0.4; }
+
+    .gear-selector {
+      display: grid;
+      justify-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .gear-label { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+
+    .gear-options {
+      display: grid;
+      width: min(100%, 96px);
+      grid-template-rows: repeat(3, 26px);
+      overflow: hidden;
+      border: 1px solid #59615b;
+      border-radius: 5px;
+      background: #202623;
+    }
+
+    .gear-button {
+      border: 0;
+      border-bottom: 1px solid #59615b;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .gear-button:last-child { border-bottom: 0; }
+    .gear-button[aria-pressed="true"] { background: var(--lime); color: #1b211e; }
+
     @media (max-width: 680px) {
       .cockpit { padding-right: 12px; padding-left: 12px; }
       .windshield { aspect-ratio: 4 / 3; min-height: 0; border-width: 8px; border-top-width: 17px; }
-      .dashboard { grid-template-columns: 1fr 1fr; gap: 18px 16px; padding: 16px; }
-      .switches { grid-column: 1 / -1; flex-direction: row; }
-      .switches button { flex: 1; min-width: 0; }
+      .driving-layout { grid-template-columns: minmax(112px, 0.8fr) minmax(0, 1.5fr); gap: 18px 16px; }
+      .dashboard { padding: 16px; }
+      .switches { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .switches button { width: 100%; min-width: 0; padding: 8px; font-size: 10px; }
+      .pedal-controls { height: 176px; }
     }
 
     @media (max-width: 380px) {
@@ -200,6 +360,44 @@
       .brand span { display: none; }
       .dashboard { gap: 15px 10px; padding: 13px; }
       .switches button { padding: 10px 6px; font-size: 10px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 600px) {
+      .cockpit {
+        width: min(100%, 1440px);
+        height: 100vh;
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: max(8px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom));
+      }
+
+      .topbar { padding: 0 2px 4px; }
+      .driving-layout {
+        grid-row: 2;
+        grid-template-columns: minmax(58px, 0.13fr) minmax(0, 1fr) minmax(148px, 0.24fr);
+        grid-template-rows: minmax(0, 1fr);
+        gap: 10px;
+        min-height: 0;
+      }
+
+      .control--throttle { grid-column: 1; grid-row: 1; }
+      .windshield {
+        grid-column: 2;
+        grid-row: 1;
+        height: 100%;
+        aspect-ratio: auto;
+        min-height: 0;
+        border-width: 8px;
+        border-top-width: 16px;
+      }
+      .control--steering { grid-column: 3; grid-row: 1; }
+      .vertical-control { height: max(128px, min(176px, calc(100dvh - 142px))); }
+      .control--throttle .range-ends, .vertical-range { height: 100%; }
+      .vertical-range input { width: min(164px, calc(100dvh - 142px)); }
+      .dashboard { grid-row: 3; margin-top: 0; padding: 8px 10px; }
+      .switches button { min-width: 0; padding: 8px 10px; white-space: nowrap; }
     }
   </style>
 </head>
@@ -210,28 +408,61 @@
       <div class="link-state" id="linkState" role="status">Connecting</div>
     </header>
 
-    <section class="windshield" aria-label="Live camera view">
-      <img class="camera-feed" src="{{ url_for('streaming_cam') }}" alt="Live view from the car camera">
-      <div class="hud">
-        <div><span class="hud-label">FORWARD THROTTLE</span><strong class="hud-value" id="throttleReadout">0%</strong></div>
-        <span class="camera-tag">LIVE / CAM 01</span>
-      </div>
-    </section>
-
-    <section class="dashboard" aria-label="Car controls">
-      <div class="control">
+    <section class="driving-layout" aria-label="Driving controls and camera">
+      <div class="control control--throttle">
         <div class="control-heading"><label for="Accelerator">Throttle</label><output id="Acc">5</output></div>
-        <input id="Accelerator" type="range" min="1" max="9" value="5" aria-label="Throttle">
-        <div class="range-ends"><span>REV</span><span>NEUTRAL</span><span>FWD</span></div>
+        <div class="vertical-control" id="throttleSliderControl">
+          <div class="range-ends"><span>FWD</span><span>NEUTRAL</span><span>REV</span></div>
+          <div class="vertical-range">
+            <input id="Accelerator" type="range" min="1" max="9" value="5" aria-label="Throttle">
+          </div>
+        </div>
+        <div class="pedal-controls" id="pedalControls" hidden>
+          <button id="gasButton" class="pedal-button pedal-button--gas" type="button" aria-pressed="false">GAS</button>
+          <button id="brakeButton" class="pedal-button pedal-button--brake" type="button" aria-pressed="false">BRAKE</button>
+        </div>
       </div>
-      <div class="control">
+
+      <section class="windshield" aria-label="Live camera view">
+        <img class="camera-feed" src="{{ url_for('streaming_cam') }}" alt="Live view from the car camera">
+        <div class="hud">
+          <div id="throttleHud"><span class="hud-label">FORWARD THROTTLE</span><strong class="hud-value" id="throttleReadout">0%</strong></div>
+          <span class="camera-tag">LIVE / CAM 01</span>
+        </div>
+        <div class="rpm-gauge" id="rpmGauge" hidden role="img" aria-label="Engine RPM gauge">
+          <svg viewBox="0 0 120 70" aria-hidden="true">
+            <path class="rpm-scale-track" d="M 12 62 A 48 48 0 0 1 108 62"></path>
+            <path class="rpm-redline-arc" d="M 93.94 28.06 A 48 48 0 0 1 108 62"></path>
+            <path class="rpm-arc" id="rpmArc" d="M 12 62 A 48 48 0 0 1 108 62"></path>
+            <g id="rpmTicks"></g>
+            <line class="rpm-needle" id="rpmNeedle" x1="60" y1="62" x2="60" y2="22" transform="rotate(-75 60 62)"></line>
+            <circle class="rpm-hub" cx="60" cy="62" r="4"></circle>
+          </svg>
+          <div class="rpm-readout"><output id="rpmValue">500</output><span>RPM</span></div>
+        </div>
+      </section>
+
+      <div class="control control--steering">
+        <div class="gear-selector" id="gearSelector" hidden>
+          <span class="gear-label">GEAR</span>
+          <div class="gear-options" role="group" aria-label="Gear selector">
+            <button class="gear-button" type="button" data-gear="D" aria-pressed="false">D</button>
+            <button class="gear-button" type="button" data-gear="N" aria-pressed="true">N</button>
+            <button class="gear-button" type="button" data-gear="R" aria-pressed="false">R</button>
+          </div>
+        </div>
         <div class="control-heading"><label for="Steering">Steering</label><output id="Str">5</output></div>
         <input id="Steering" type="range" min="1" max="9" value="5" aria-label="Steering">
         <div class="range-ends"><span>LEFT</span><span>CENTER</span><span>RIGHT</span></div>
       </div>
+    </section>
+
+    <section class="dashboard" aria-label="Car functions">
       <div class="switches">
         <button id="flashButton" type="button" aria-pressed="false">FLASH OFF</button>
         <button id="rotateButton" type="button" aria-pressed="false">ROTATION OFF</button>
+        <button id="continuousButton" type="button" aria-pressed="false">CONTINUOUS CONTROL OFF</button>
+        <button id="pedalModeButton" type="button" aria-pressed="false">PEDAL MODE OFF</button>
         <button id="soundButton" type="button" aria-pressed="false">ENGINE SOUND OFF</button>
       </div>
     </section>
@@ -243,11 +474,30 @@
     const linkState = document.getElementById("linkState");
     let flashValue = 0;
     let rotateValue = 0;
+    let continuousControl = false;
+    let pedalMode = false;
+    let selectedGear = "N";
+    const activePointers = new Map();
+    const axisReturnTimers = new Map();
+    let pedalRepeatTimer;
+    let activePedalButton;
+    let activePedalPointerId;
+    let rpmAnimationFrame = null;
+    let rpmLastFrameTime = 0;
+    let rpmIntegral = 0;
+    let rpmPreviousError = 0;
+    let currentRpm = 500;
+    const RETURN_STEP_INTERVAL_MS = 150;
+    const GAS_STEP_INTERVAL_MS = 150;
+    const BRAKE_STEP_INTERVAL_MS = 50;
     let sending = false;
     let pending = false;
     let audioContext;
     let engineGain;
     let engineOscillators = [];
+    const engineFrequencies = { 1: 60, 2: 55, 3: 50, 4: 40, 5: 35.0, 6: 50, 7: 66.7, 8: 83.3, 9: 100 };
+    const harmonicLevels = [1, 0.5, 0.25, 0.125];
+    const rpmTargets = { 1: 4500, 2: 3500, 3: 2500, 4: 1500, 5: 500, 6: 1500, 7: 2500, 8: 3500, 9: 4500 };
 
     function currentCommand() {
       return {
@@ -273,6 +523,9 @@
     }
 
     function setNeutral() {
+      stopPedalRepeat();
+      stopAxisReturn(accelerator);
+      stopAxisReturn(steering);
       accelerator.value = "5";
       steering.value = "5";
       flashValue = 0;
@@ -282,6 +535,266 @@
       document.getElementById("flashButton").textContent = "FLASH OFF";
       document.getElementById("rotateButton").textContent = "ROTATION OFF";
       refreshReadouts();
+    }
+
+    function stopAxisReturn(axis) {
+      const timer = axisReturnTimers.get(axis);
+      if (timer === undefined) return;
+      clearInterval(timer);
+      axisReturnTimers.delete(axis);
+    }
+
+    function returnAxisToNeutral(axis) {
+      if ((!continuousControl && !pedalMode) || axis !== accelerator) return;
+      stopAxisReturn(axis);
+      if (Number(axis.value) === 5) return;
+
+      const timer = setInterval(() => {
+        const value = Number(axis.value);
+        if (value === 5) {
+          stopAxisReturn(axis);
+          return;
+        }
+
+        axis.value = String(value + Math.sign(5 - value));
+        refreshReadouts();
+        sendCommand();
+        if (Number(axis.value) === 5) stopAxisReturn(axis);
+      }, RETURN_STEP_INTERVAL_MS);
+      axisReturnTimers.set(axis, timer);
+    }
+
+    function toggleContinuousControl() {
+      continuousControl = !continuousControl;
+      const button = document.getElementById("continuousButton");
+      button.setAttribute("aria-pressed", String(continuousControl));
+      button.textContent = continuousControl ? "CONTINUOUS CONTROL ON" : "CONTINUOUS CONTROL OFF";
+
+      if (continuousControl) {
+        stopPedalRepeat();
+        pedalMode = false;
+        updatePedalModeDisplay();
+        returnAxisToNeutral(accelerator);
+      } else {
+        stopAxisReturn(accelerator);
+      }
+      stopAxisReturn(steering);
+      sendCommand();
+    }
+
+    function updatePedalModeDisplay() {
+      const pedalModeButton = document.getElementById("pedalModeButton");
+      pedalModeButton.setAttribute("aria-pressed", String(pedalMode));
+      pedalModeButton.textContent = pedalMode ? "PEDAL MODE ON" : "PEDAL MODE OFF";
+      document.getElementById("throttleSliderControl").hidden = pedalMode;
+      document.getElementById("pedalControls").hidden = !pedalMode;
+      document.getElementById("gearSelector").hidden = !pedalMode;
+      document.getElementById("throttleHud").hidden = pedalMode;
+      document.getElementById("rpmGauge").hidden = !pedalMode;
+      document.getElementById("gasButton").disabled = selectedGear === "N";
+      document.querySelectorAll(".gear-button").forEach(button => {
+        button.setAttribute("aria-pressed", String(button.dataset.gear === selectedGear));
+      });
+      if (pedalMode) startRpmSimulation();
+      else stopRpmSimulation();
+    }
+
+    function buildRpmScale() {
+      const svgNamespace = "http://www.w3.org/2000/svg";
+      const tickGroup = document.getElementById("rpmTicks");
+      for (let rpm = 0; rpm <= 6000; rpm += 500) {
+        const major = rpm % 1000 === 0;
+        const angle = (-180 + rpm / 6000 * 180) * Math.PI / 180;
+        const outerX = 60 + Math.cos(angle) * 48;
+        const outerY = 62 + Math.sin(angle) * 48;
+        const innerRadius = major ? 39 : 43;
+        const innerX = 60 + Math.cos(angle) * innerRadius;
+        const innerY = 62 + Math.sin(angle) * innerRadius;
+        const line = document.createElementNS(svgNamespace, "line");
+        line.setAttribute("x1", innerX.toFixed(2));
+        line.setAttribute("y1", innerY.toFixed(2));
+        line.setAttribute("x2", outerX.toFixed(2));
+        line.setAttribute("y2", outerY.toFixed(2));
+        line.setAttribute("class", `rpm-tick${major ? " rpm-tick--major" : ""}${rpm === 500 ? " rpm-tick--active" : ""}${rpm >= 4500 ? " rpm-tick--redline" : ""}`);
+        tickGroup.appendChild(line);
+
+        if (major) {
+          const labelRadius = 32;
+          const label = document.createElementNS(svgNamespace, "text");
+          label.setAttribute("x", (60 + Math.cos(angle) * labelRadius).toFixed(2));
+          label.setAttribute("y", (62 + Math.sin(angle) * labelRadius + 2.5).toFixed(2));
+          label.setAttribute("class", `rpm-label${rpm >= 5000 ? " rpm-label--redline" : ""}`);
+          label.textContent = String(rpm / 1000);
+          tickGroup.appendChild(label);
+        }
+      }
+    }
+
+    function updateRpmDisplay(progress) {
+      document.getElementById("rpmValue").textContent = String(Math.round(currentRpm / 10) * 10);
+      document.getElementById("rpmNeedle").setAttribute("transform", `rotate(${-90 + progress * 180} 60 62)`);
+      document.getElementById("rpmArc").style.strokeDasharray = `${progress * 151} 151`;
+    }
+
+    function updateRpmSimulation(frameTime) {
+      if (!pedalMode) {
+        rpmAnimationFrame = null;
+        return;
+      }
+
+      const requestedRpm = rpmTargets[Number(accelerator.value)];
+      const targetRpm = Number.isFinite(requestedRpm) ? requestedRpm : 500;
+      const elapsedSeconds = Number.isFinite(frameTime) && Number.isFinite(rpmLastFrameTime)
+        ? (frameTime - rpmLastFrameTime) / 1000
+        : 1 / 60;
+      const deltaTime = rpmLastFrameTime && Number.isFinite(elapsedSeconds)
+        ? Math.max(1 / 240, Math.min(elapsedSeconds, 0.05))
+        : 1 / 60;
+      rpmLastFrameTime = Number.isFinite(frameTime) ? frameTime : 0;
+      if (!Number.isFinite(currentRpm)) currentRpm = targetRpm;
+      if (!Number.isFinite(rpmIntegral)) rpmIntegral = 0;
+      if (!Number.isFinite(rpmPreviousError)) rpmPreviousError = 0;
+      const error = targetRpm - currentRpm;
+      const candidateIntegral = Math.max(-8000, Math.min(8000, rpmIntegral + error * deltaTime));
+      const derivative = (error - rpmPreviousError) / deltaTime;
+      const pidOutput = 2 * error + 0.25 * candidateIntegral + 0.04 * derivative;
+      const rpmRate = Math.max(-4500, Math.min(4500, pidOutput));
+      const nextRpm = Math.max(500, Math.min(4500, currentRpm + rpmRate * deltaTime));
+
+      if (!((nextRpm === 500 && error < 0) || (nextRpm === 4500 && error > 0))) {
+        rpmIntegral = candidateIntegral;
+      }
+      currentRpm = nextRpm;
+      rpmPreviousError = error;
+      updateRpmDisplay(currentRpm / 6000);
+      rpmAnimationFrame = requestAnimationFrame(updateRpmSimulation);
+    }
+
+    function startRpmSimulation() {
+      if (rpmAnimationFrame !== null) return;
+      rpmLastFrameTime = 0;
+      rpmAnimationFrame = requestAnimationFrame(updateRpmSimulation);
+    }
+
+    function stopRpmSimulation() {
+      if (rpmAnimationFrame !== null) cancelAnimationFrame(rpmAnimationFrame);
+      rpmAnimationFrame = null;
+      rpmLastFrameTime = 0;
+      rpmIntegral = 0;
+      rpmPreviousError = 0;
+    }
+
+    function setPedalMode(enabled) {
+      stopPedalRepeat();
+      pedalMode = enabled;
+      if (pedalMode) {
+        continuousControl = false;
+        const continuousButton = document.getElementById("continuousButton");
+        continuousButton.setAttribute("aria-pressed", "false");
+        continuousButton.textContent = "CONTINUOUS CONTROL OFF";
+        stopAxisReturn(accelerator);
+        selectedGear = "N";
+        accelerator.value = "5";
+      } else {
+        stopAxisReturn(accelerator);
+      }
+      updatePedalModeDisplay();
+      refreshReadouts();
+      sendCommand();
+    }
+
+    function selectGear(gear) {
+      stopPedalRepeat();
+      stopAxisReturn(accelerator);
+      selectedGear = gear;
+      accelerator.value = "5";
+      updatePedalModeDisplay();
+      refreshReadouts();
+      sendCommand();
+    }
+
+    function moveGear(direction) {
+      if (!pedalMode) return;
+      const gears = ["D", "N", "R"];
+      const currentIndex = gears.indexOf(selectedGear);
+      const nextIndex = Math.max(0, Math.min(gears.length - 1, currentIndex + direction));
+      if (nextIndex !== currentIndex) selectGear(gears[nextIndex]);
+    }
+
+    function stepGas() {
+      if (!pedalMode || selectedGear === "N") return false;
+      const direction = selectedGear === "D" ? 1 : -1;
+      const value = Number(accelerator.value);
+      const nextValue = Math.max(1, Math.min(9, value + direction));
+      if (nextValue === value) return false;
+      accelerator.value = String(nextValue);
+      refreshReadouts();
+      sendCommand();
+      return true;
+    }
+
+    function stepBrake() {
+      if (!pedalMode) return false;
+      const value = Number(accelerator.value);
+      if (value === 5) return false;
+      accelerator.value = String(value + Math.sign(5 - value));
+      refreshReadouts();
+      sendCommand();
+      return true;
+    }
+
+    function stopPedalRepeat(pointerId) {
+      if (pointerId !== undefined && activePedalPointerId !== pointerId) return;
+      if (pedalRepeatTimer !== undefined) {
+        clearInterval(pedalRepeatTimer);
+        pedalRepeatTimer = undefined;
+      }
+      if (activePedalButton) activePedalButton.setAttribute("aria-pressed", "false");
+      activePedalButton = undefined;
+      activePedalPointerId = undefined;
+    }
+
+    function releasePedalRepeat(pointerId) {
+      if (pointerId !== undefined && activePedalPointerId !== pointerId) return;
+      const wasPressed = Boolean(activePedalButton);
+      stopPedalRepeat(pointerId);
+      if (wasPressed && pedalMode) returnAxisToNeutral(accelerator);
+    }
+
+    function startPedalRepeat(button, pointerId, step, interval) {
+      if (!pedalMode || button.disabled) return;
+      stopPedalRepeat();
+      stopAxisReturn(accelerator);
+      activePedalButton = button;
+      activePedalPointerId = pointerId;
+      button.setAttribute("aria-pressed", "true");
+      if (!step()) {
+        stopPedalRepeat();
+        return;
+      }
+      pedalRepeatTimer = setInterval(() => {
+        if (step()) return;
+        clearInterval(pedalRepeatTimer);
+        pedalRepeatTimer = undefined;
+      }, interval);
+    }
+
+    function bindPedalButton(button, step, interval) {
+      button.addEventListener("pointerdown", event => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        startPedalRepeat(button, event.pointerId, step, interval);
+      });
+      button.addEventListener("keydown", event => {
+        if (event.repeat || ![" ", "Enter"].includes(event.key)) return;
+        event.preventDefault();
+        startPedalRepeat(button, null, step, interval);
+      });
+      button.addEventListener("keyup", event => {
+        if ([" ", "Enter"].includes(event.key)) releasePedalRepeat(null);
+      });
+      button.addEventListener("blur", () => releasePedalRepeat());
+      button.addEventListener("lostpointercapture", event => releasePedalRepeat(event.pointerId));
     }
 
     async function sendCommand() {
@@ -324,11 +837,13 @@
 
     function updateEngineSound() {
       if (!audioContext || !engineGain) return;
-      const amount = Math.max(0, Number(accelerator.value) - 5) / 4;
+      const throttle = Number(accelerator.value);
+      const frequency = engineFrequencies[throttle] || engineFrequencies[5];
       const now = audioContext.currentTime;
-      engineGain.gain.setTargetAtTime(amount ? 0.025 + amount * 0.055 : 0.0001, now, 0.08);
+      const volume = 0.045 + Math.max(0, throttle - 6) * 0.01;
+      engineGain.gain.setTargetAtTime(volume, now, 0.08);
       engineOscillators.forEach((oscillator, index) => {
-        oscillator.frequency.setTargetAtTime(48 + amount * 112 + index * 2, now, 0.08);
+        oscillator.frequency.setTargetAtTime(frequency * (index + 1), now, 0.08);
       });
     }
 
@@ -360,10 +875,13 @@
         filter.connect(engineGain);
         engineGain.connect(audioContext.destination);
 
-        ["sawtooth", "triangle"].forEach(type => {
+        harmonicLevels.forEach(level => {
           const oscillator = audioContext.createOscillator();
-          oscillator.type = type;
-          oscillator.connect(filter);
+          const harmonicGain = audioContext.createGain();
+          oscillator.type = "sine";
+          harmonicGain.gain.value = level;
+          oscillator.connect(harmonicGain);
+          harmonicGain.connect(filter);
           oscillator.start();
           engineOscillators.push(oscillator);
         });
@@ -377,18 +895,79 @@
       }
     }
 
-    accelerator.addEventListener("input", () => { refreshReadouts(); sendCommand(); });
-    steering.addEventListener("input", () => { refreshReadouts(); sendCommand(); });
+    [accelerator, steering].forEach(axis => {
+      axis.addEventListener("input", () => {
+        stopAxisReturn(axis);
+        refreshReadouts();
+        sendCommand();
+      });
+    });
     document.getElementById("flashButton").addEventListener("click", event => {
       toggleButton(event.currentTarget, "FLASH ON", "FLASH OFF", value => { flashValue = Number(value); });
     });
     document.getElementById("rotateButton").addEventListener("click", event => {
       toggleButton(event.currentTarget, "ROTATION ON", "ROTATION OFF", value => { rotateValue = Number(value); });
     });
+    document.getElementById("continuousButton").addEventListener("click", toggleContinuousControl);
+    document.getElementById("pedalModeButton").addEventListener("click", () => setPedalMode(!pedalMode));
     document.getElementById("soundButton").addEventListener("click", toggleEngineSound);
+    document.querySelectorAll(".gear-button").forEach(button => {
+      button.addEventListener("click", () => selectGear(button.dataset.gear));
+    });
+    bindPedalButton(document.getElementById("gasButton"), stepGas, GAS_STEP_INTERVAL_MS);
+    bindPedalButton(document.getElementById("brakeButton"), stepBrake, BRAKE_STEP_INTERVAL_MS);
+
+    [accelerator, steering].forEach(axis => {
+      axis.addEventListener("pointerdown", event => {
+        stopAxisReturn(axis);
+        activePointers.set(event.pointerId, axis);
+      });
+      axis.addEventListener("keyup", event => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"].includes(event.key)) {
+          returnAxisToNeutral(axis);
+        }
+      });
+      axis.addEventListener("blur", () => returnAxisToNeutral(axis));
+    });
+
+    function releasePointer(event) {
+      const axis = activePointers.get(event.pointerId);
+      if (!axis) return;
+      activePointers.delete(event.pointerId);
+      returnAxisToNeutral(axis);
+    }
+
+    function releaseAllControls() {
+      activePointers.clear();
+      setNeutral();
+      sendCommand();
+    }
+
+    window.addEventListener("pointerup", releasePointer);
+    window.addEventListener("pointercancel", releasePointer);
+    window.addEventListener("pointerup", event => releasePedalRepeat(event.pointerId));
+    window.addEventListener("pointercancel", event => releasePedalRepeat(event.pointerId));
 
     document.addEventListener("keydown", event => {
+      if (pedalMode && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+        event.preventDefault();
+        if (!event.repeat) {
+          const gas = event.key === "ArrowUp";
+          startPedalRepeat(
+            document.getElementById(gas ? "gasButton" : "brakeButton"),
+            `key-${event.key}`,
+            gas ? stepGas : stepBrake,
+            gas ? GAS_STEP_INTERVAL_MS : BRAKE_STEP_INTERVAL_MS
+          );
+        }
+        return;
+      }
       if (event.target instanceof HTMLInputElement) return;
+      if (pedalMode && (event.code === "KeyA" || event.code === "KeyZ")) {
+        event.preventDefault();
+        if (!event.repeat) moveGear(event.code === "KeyA" ? -1 : 1);
+        return;
+      }
       const changes = { ArrowLeft: [steering, -1], ArrowRight: [steering, 1], ArrowUp: [accelerator, 1], ArrowDown: [accelerator, -1] };
       const change = changes[event.key];
       if (!change) return;
@@ -398,18 +977,30 @@
       sendCommand();
     });
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
-        setNeutral();
-        sendCommand();
+    document.addEventListener("keyup", event => {
+      if (pedalMode && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+        event.preventDefault();
+        releasePedalRepeat(`key-${event.key}`);
+        return;
       }
+      if (event.target instanceof HTMLInputElement) return;
+      const axes = { ArrowLeft: steering, ArrowRight: steering, ArrowUp: accelerator, ArrowDown: accelerator };
+      const axis = axes[event.key];
+      if (axis) returnAxisToNeutral(axis);
     });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) releaseAllControls();
+    });
+    window.addEventListener("blur", releaseAllControls);
     window.addEventListener("pagehide", () => {
       const neutral = JSON.stringify({ ACC: 5, STR: 5, FLA: 0, ROT_EN: 0 });
       navigator.sendBeacon("/api/command", new Blob([neutral], { type: "application/json" }));
     });
 
     refreshReadouts();
+    buildRpmScale();
+    updatePedalModeDisplay();
     sendCommand();
     setInterval(sendCommand, 150);
   </script>
